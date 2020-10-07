@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { AdminTemplate } from '~/components/templates/AdminTemplate'
 import { useAppContext } from '~/hooks/app'
 import { Resource, useResourceActions, useResources } from '~/hooks/resource'
@@ -25,8 +25,11 @@ import { ExternalLink } from '~/components/molecules/ExternalLink'
 import { format } from 'date-fns'
 import { config } from '~/config'
 import { Order } from '~/hooks/resource-selector'
+import { Pagination } from '~/components/molecules/Pagination'
 
 const orders = ['desc', 'asc'] as const
+
+const PAGE_SIZE = 50
 
 const AdminResourcesPage: React.FC = () => {
   const router = useRouter()
@@ -35,6 +38,10 @@ const AdminResourcesPage: React.FC = () => {
   const rid = router.query.rid as string
   const id = router.query.id as string
   const schema = app?.schema[rid]
+
+  const [cursor, setCursor] = useState<{ startAt?: any; endAt?: any } | null>(
+    null
+  )
 
   const [sort, setSort] = useState<[string, Order, string]>([
     config.createdField,
@@ -48,6 +55,16 @@ const AdminResourcesPage: React.FC = () => {
 
   const { fetch } = useResourceActions()
   const [reference, setReference] = useState<Record<string, Resource>>({})
+
+  const paginate = !!(cursor != null || resources.length)
+  const handlePrevPage = useCallback(
+    () => setCursor({ endAt: resources[0].id }),
+    [resources]
+  )
+  const handleNextPage = useCallback(
+    () => setCursor({ startAt: resources[resources.length - 1] }),
+    [resources]
+  )
 
   useEffect(() => {
     ;(async () => {
@@ -131,71 +148,88 @@ const AdminResourcesPage: React.FC = () => {
           </Stack>
         }
       >
-        <Stack spacing={4}>
-          {loading ? (
-            [0, 1, 2].map((i) => (
-              <ListItem
-                title={(<Skeleton height="20px" width="200px" />) as any}
-                key={i}
-              >
-                <Skeleton height="20px" />
-                <Skeleton height="20px" />
-              </ListItem>
-            ))
-          ) : resources.length ? (
-            resources.map((res) => (
-              <ListItem
-                title={res[schema?.fieldOrder[0]!] || res.id}
-                subtitle={!!res[schema?.fieldOrder[0]!] && `ID: ${res.id}`}
-                href={`/admin/apps/${id}/resources/${rid}/${res.id}`}
-                key={res.id}
-              >
-                {schema
-                  ? schema.fieldOrder.map((fid) => (
-                      <Stack key={fid} direction="row">
-                        <Box w={[20, 40]}>{schema.fields[fid].name}</Box>
-                        <Box flex={1} maxH={150} overflow="auto">
-                          {schema.fields[fid].type === 'richtext' ? (
-                            (res[fid] as string)?.replace(/<[^>]+>/g, ' ')
-                          ) : schema.fields[fid].type === 'reference' ? (
-                            reference[res[fid]] || res[fid]
-                          ) : schema.fields[fid].type === 'file' ? (
-                            <Box>
-                              <Image src={res[fid]} maxH={100} w="auto" />
-                              <ExternalLink href={res[fid]}>URL</ExternalLink>
-                            </Box>
-                          ) : (
-                            res[fid]
-                          )}
-                        </Box>
-                      </Stack>
-                    ))
-                  : null}
-                <Stack isInline fontSize="sm" color="gray.500" mt={2}>
-                  <Box>
-                    {t('updatedAt')}:
-                    {res[config.updatedField] &&
-                      format(res[config.updatedField], 'yyyy-MM-dd H:mm')}
-                  </Box>
-                  <Box>
-                    {t('createdAt')}:
-                    {res[config.createdField] &&
-                      format(res[config.createdField], 'yyyy-MM-dd H:mm')}
-                  </Box>
-                </Stack>
-              </ListItem>
-            ))
-          ) : (
-            <EmptyCard>
-              {t('emptyContent', {
-                name: schema?.name,
-                link: (
-                  <Link href={`/admin/apps/${id}/resources/${rid}/new`}>
-                    {t('createNew', schema?.name)}
-                  </Link>
-                )
-              })}
-            </EmptyCard>
+        <Stack>
+          {paginate && (
+            <Pagination
+              isEnd={resources.length < PAGE_SIZE}
+              onNext={handleNextPage}
+              onPrev={handlePrevPage}
+            />
+          )}
+          <Stack spacing={4}>
+            {loading ? (
+              [0, 1, 2].map((i) => (
+                <ListItem
+                  title={(<Skeleton height="20px" width="200px" />) as any}
+                  key={i}
+                >
+                  <Skeleton height="20px" />
+                  <Skeleton height="20px" />
+                </ListItem>
+              ))
+            ) : resources.length ? (
+              resources.map((res) => (
+                <ListItem
+                  title={res[schema?.fieldOrder[0]!] || res.id}
+                  subtitle={!!res[schema?.fieldOrder[0]!] && `ID: ${res.id}`}
+                  href={`/admin/apps/${id}/resources/${rid}/${res.id}`}
+                  key={res.id}
+                >
+                  {schema
+                    ? schema.fieldOrder.map((fid) => (
+                        <Stack key={fid} direction="row">
+                          <Box w={[20, 40]}>{schema.fields[fid].name}</Box>
+                          <Box flex={1} maxH={150} overflow="auto">
+                            {schema.fields[fid].type === 'richtext' ? (
+                              (res[fid] as string)?.replace(/<[^>]+>/g, ' ')
+                            ) : schema.fields[fid].type === 'reference' ? (
+                              reference[res[fid]] || res[fid]
+                            ) : schema.fields[fid].type === 'file' ? (
+                              <Box>
+                                <Image src={res[fid]} maxH={100} w="auto" />
+                                <ExternalLink href={res[fid]}>URL</ExternalLink>
+                              </Box>
+                            ) : (
+                              res[fid]
+                            )}
+                          </Box>
+                        </Stack>
+                      ))
+                    : null}
+                  <Stack isInline fontSize="sm" color="gray.500" mt={2}>
+                    <Box>
+                      {t('updatedAt')}:
+                      {res[config.updatedField] &&
+                        format(res[config.updatedField], 'yyyy-MM-dd H:mm')}
+                    </Box>
+                    <Box>
+                      {t('createdAt')}:
+                      {res[config.createdField] &&
+                        format(res[config.createdField], 'yyyy-MM-dd H:mm')}
+                    </Box>
+                  </Stack>
+                </ListItem>
+              ))
+            ) : (
+              <EmptyCard>
+                {t('emptyContent', {
+                  name: schema?.name,
+                  link: (
+                    <Link href={`/admin/apps/${id}/resources/${rid}/new`}>
+                      {t('createNew', schema?.name)}
+                    </Link>
+                  )
+                })}
+              </EmptyCard>
+            )}
+          </Stack>
+          {paginate && (
+            <Pagination
+              page={page}
+              isEnd={resources.length < PAGE_SIZE}
+              onNext={handleNextPage}
+              onPrev={handlePrevPage}
+            />
           )}
         </Stack>
       </Section>
