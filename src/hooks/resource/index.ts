@@ -16,7 +16,8 @@ export type ResourceHooks = {
   useResources(
     id: string,
     rid: string,
-    sort?: [string, Order]
+    sort?: [string, Order],
+    limit?: number
   ): Context & { resources: Resource[] }
 }
 export const ResourceHooksContext = React.createContext<ResourceHooks>(
@@ -50,7 +51,8 @@ export type Resource = {
 export function useResources(
   id: string,
   rid: string,
-  sort: [string, Order]
+  sort?: [string, Order],
+  limit?: number
 ): Context & { resources: Resource[] } {
-  return useContext(ResourceHooksContext).useResources(id, rid, sort)
+  return useContext(ResourceHooksContext).useResources(id, rid, sort, limit)
 }

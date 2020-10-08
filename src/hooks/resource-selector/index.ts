@@ -11,7 +11,8 @@ export type ResourceSelectors = {
   getSortedResources: (
     id: string,
     rid: string,
-    sort: [string, Order]
+    sort: [string, Order],
+    limit?: number
   ) => firebase.firestore.Query<firebase.firestore.DocumentData>
   getResource: (
     id: string,

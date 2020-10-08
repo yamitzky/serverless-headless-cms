@@ -103,13 +103,14 @@ export const useResourceActions: ResourceHooks['useResourceActions'] = () => {
 export const useResources: ResourceHooks['useResources'] = (
   id: string,
   rid: string,
-  sort?: [string, Order]
+  sort?: [string, Order],
+  limit?: number
 ) => {
   const { getResources, getSortedResources } = useResourceSelectors()
   const [resources, loading, error] = useCollectionData<Resource>(
     id && rid
       ? sort
-        ? getSortedResources(id, rid, sort)
+        ? getSortedResources(id, rid, sort, limit)
         : getResources(id, rid)
       : null,
     {

@@ -13,8 +13,13 @@ export function useResourceSelectors(): ResourceSelectors {
     []
   )
   const getSortedResources = useCallback(
-    (id: string, rid: string, sort: [string, Order]) =>
-      getResources(id, rid).orderBy(sort[0], sort[1]),
+    (id: string, rid: string, sort: [string, Order], limit?: number) => {
+      let coll = getResources(id, rid).orderBy(sort[0], sort[1])
+      if (limit) {
+        coll = coll.limit(limit)
+      }
+      return coll
+    },
     [getResources]
   )
   const getResource = useCallback(

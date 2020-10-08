@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { AdminTemplate } from '~/components/templates/AdminTemplate'
 import { useAppContext } from '~/hooks/app'
 import { Resource, useResourceActions, useResources } from '~/hooks/resource'
@@ -8,6 +8,7 @@ import { Section } from '~/components/molecules/Section'
 import {
   Box,
   Button,
+  Flex,
   Image,
   Menu,
   MenuButton,
@@ -15,6 +16,7 @@ import {
   MenuItem,
   MenuList,
   Skeleton,
+  Spinner,
   Stack
 } from '@chakra-ui/core'
 import { ListItem } from '~/components/molecules/ListItem'
@@ -25,6 +27,9 @@ import { ExternalLink } from '~/components/molecules/ExternalLink'
 import { format } from 'date-fns'
 import { config } from '~/config'
 import { Order } from '~/hooks/resource-selector'
+import { InView } from 'react-intersection-observer'
+
+const PAGE_SIZE = 30
 
 const orders = ['desc', 'asc'] as const
 
@@ -36,15 +41,27 @@ const AdminResourcesPage: React.FC = () => {
   const id = router.query.id as string
   const schema = app?.schema[rid]
 
+  // TODO: Avoid refetching the previous pages?
+  // Current: l-30, 1-60, 1-90
+  // To be: 1-30, 31-60, 61-90
+  const [page, setPage] = useState(1)
+  const handleLoadMore = useCallback((view?: boolean) => {
+    if (view) {
+      setPage((p) => p + 1)
+    }
+  }, [])
+  console.log('load', page)
   const [sort, setSort] = useState<[string, Order, string]>([
     config.createdField,
     'desc',
     'createdAt' // label
   ])
-  const { resources, loading, error } = useResources(id, rid, [
-    sort[0],
-    sort[1]
-  ])
+  const { resources, loading, error } = useResources(
+    id,
+    rid,
+    [sort[0], sort[1]],
+    page * PAGE_SIZE
+  )
 
   const { fetch } = useResourceActions()
   const [reference, setReference] = useState<Record<string, Resource>>({})
@@ -196,6 +213,13 @@ const AdminResourcesPage: React.FC = () => {
                 )
               })}
             </EmptyCard>
+          )}
+          {!loading && !appLoading && resources.length >= PAGE_SIZE && (
+            <InView onChange={handleLoadMore}>
+              <Flex justifyContent="center">
+                <Spinner />
+              </Flex>
+            </InView>
           )}
         </Stack>
       </Section>
