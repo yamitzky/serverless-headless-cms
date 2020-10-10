@@ -26,8 +26,7 @@ export const useResource: ResourceHooks['useResource'] = (
       ? {
           ...resource,
           [config.createdField]: resource[config.createdField]?.toDate(),
-          [config.updatedField]: resource[config.updatedField]?.toDate(),
-          [config.publishedField]: resource[config.publishedField]?.toDate()
+          [config.updatedField]: resource[config.updatedField]?.toDate()
         }
       : undefined,
     loading,
@@ -51,36 +50,51 @@ export const useResourceActions: ResourceHooks['useResourceActions'] = () => {
   )
   const fetchAll = useCallback(
     async (id: string, rid: string) => {
-      const ref = await getSortedResources(id, rid, [
-        config.createdField,
-        'desc'
-      ]).get()
+      let ref: firebase.firestore.QuerySnapshot<firebase.firestore.DocumentData>
+      if (config.createdField) {
+        ref = await getSortedResources(id, rid, [
+          config.createdField,
+          'desc'
+        ]).get()
+      } else {
+        ref = await getResources(id, rid).get()
+      }
       return ref.docs.map((doc) => ({ ...doc.data(), id: doc.id } as Resource))
     },
-    [getSortedResources]
+    [getSortedResources, getResources]
   )
   const add = useCallback(
-    async (id: string, rid: string, res: Resource) => {
-      await getResources(id, rid)
-        .doc()
-        .set({
-          ...res,
-          [config.createdField]: firebase.firestore.FieldValue.serverTimestamp(),
-          [config.createdByField]: user?.uid,
-          [config.publishedField]: firebase.firestore.FieldValue.serverTimestamp(), // FIXME
-          [config.updatedField]: firebase.firestore.FieldValue.serverTimestamp(),
-          [config.updatedByField]: user?.uid
-        })
+    async (id: string, rid: string, _res: Resource) => {
+      // these fields should be configurable?
+      const res = { ..._res }
+      const ts = firebase.firestore.FieldValue.serverTimestamp()
+      if (config.createdField) {
+        res[config.createdField] = ts
+      }
+      if (config.createdByField) {
+        res[config.createdByField] = user?.uid
+      }
+      if (config.updatedField) {
+        res[config.updatedField] = ts
+      }
+      if (config.updatedByField) {
+        res[config.updatedByField] = user?.uid
+      }
+      await getResources(id, rid).doc().set(res)
     },
     [getResources, user]
   )
   const update = useCallback(
-    async (id: string, rid: string, iid: string, res: Resource) => {
-      await getResource(id, rid, iid).update({
-        ...res,
-        [config.updatedField]: firebase.firestore.FieldValue.serverTimestamp(),
-        [config.updatedByField]: user?.uid
-      })
+    async (id: string, rid: string, iid: string, _res: Resource) => {
+      const res = { ..._res }
+      const ts = firebase.firestore.FieldValue.serverTimestamp()
+      if (config.updatedField) {
+        res[config.updatedField] = ts
+      }
+      if (config.updatedByField) {
+        res[config.updatedByField] = user?.uid
+      }
+      await getResource(id, rid, iid).update(res)
     },
     [getResource, user]
   )
@@ -121,8 +135,7 @@ export const useResources: ResourceHooks['useResources'] = (
       resources?.map((r) => ({
         ...r,
         [config.createdField]: r[config.createdField]?.toDate(),
-        [config.updatedField]: r[config.updatedField]?.toDate(),
-        [config.publishedField]: r[config.publishedField]?.toDate()
+        [config.updatedField]: r[config.updatedField]?.toDate()
       })) || [],
     loading,
     error

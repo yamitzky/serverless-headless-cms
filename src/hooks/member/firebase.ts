@@ -30,13 +30,21 @@ export const useMemberActions: MemberHooks['useMemberActions'] = () => {
   const { getUserApp, getMembership } = useAppSelectors()
   const add = useCallback(
     async (id: string, uid: string, mem: Omit<Member, 'id'>) => {
-      await getMembership(id, uid).set({
-        ...mem,
-        [config.createdField]: firebase.firestore.FieldValue.serverTimestamp()
-      })
-      await getUserApp(id, uid).set({
-        [config.createdField]: firebase.firestore.FieldValue.serverTimestamp()
-      })
+      const ts = await getMembership(id, uid).set(
+        config.createdField
+          ? {
+              ...mem,
+              [config.createdField]: firebase.firestore.FieldValue.serverTimestamp()
+            }
+          : mem
+      )
+      await getUserApp(id, uid).set(
+        config.createdField
+          ? {
+              [config.createdField]: firebase.firestore.FieldValue.serverTimestamp()
+            }
+          : {}
+      )
     },
     [getMembership, getUserApp]
   )
@@ -63,12 +71,16 @@ export const useMemberActions: MemberHooks['useMemberActions'] = () => {
 
 export const useMembers: MemberHooks['useMembers'] = (id: string) => {
   const { getMemberships } = useAppSelectors()
-  const [members, loading, error] = useCollectionData<Member>(
-    id ? getMemberships(id).orderBy(config.createdField, 'desc') : null,
-    {
-      idField: 'id'
+  let query = null
+  if (id) {
+    query = getMemberships(id)
+    if (config.createdField) {
+      query = query.orderBy(config.createdField, 'desc')
     }
-  )
+  }
+  const [members, loading, error] = useCollectionData<Member>(query, {
+    idField: 'id'
+  })
   return {
     members: members || [],
     loading,

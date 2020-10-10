@@ -1,5 +1,4 @@
 const defaultConfig = {
-  publishedField: 'published',
   createdField: 'created',
   createdByField: 'createdBy',
   updatedField: 'updated',
