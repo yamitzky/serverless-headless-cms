@@ -26,7 +26,13 @@ export const useAppActions: AppHooks['useAppActions'] = () => {
           : {
               articles: {
                 name: t('article'),
-                fieldOrder: ['title', 'thumbnail', 'body'],
+                fieldOrder: [
+                  'title',
+                  'thumbnail',
+                  'body',
+                  config.createdField,
+                  config.updatedField
+                ],
                 fields: {
                   title: {
                     name: t('title'),
