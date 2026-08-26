@@ -1,3 +1,5 @@
+
+
 # Serverless Headless CMS using Firebase
 
 ![demo](https://user-images.githubusercontent.com/623449/94364347-87372580-0103-11eb-80fd-341231ebe19c.gif)
@@ -32,6 +34,7 @@ NEXT_PUBLIC_CMS_CONFIG={"resourcesPath":"{{rid}}","resourcePath":"{{rid}}/{{iid}
 
 # deploy to firebase
 yarn install
+yarn build:export
 yarn deploy --project {project_id}
 # yarn deploy --project {project_id} --site {site_id}
 ```
